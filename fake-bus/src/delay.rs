@@ -50,6 +50,7 @@ pub trait Clock {
 /// ```
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct Ticks<const UNIT_NS: u64> {
+    /// Nanoseconds that did not yet add up to a whole tick.
     pending_ns: u64,
 }
 
@@ -61,6 +62,7 @@ pub type Millis = Ticks<1_000_000>;
 
 impl<const UNIT_NS: u64> Ticks<UNIT_NS> {
     /// Creates a converter with no time carried over.
+    #[must_use]
     pub const fn new() -> Self {
         Self { pending_ns: 0 }
     }
@@ -81,7 +83,7 @@ impl<const UNIT_NS: u64> Ticks<UNIT_NS> {
         let mut remaining = self.advance(ns);
         core::iter::from_fn(move || {
             let chunk = u32::try_from(remaining).unwrap_or(u32::MAX);
-            remaining -= u64::from(chunk);
+            remaining = remaining.saturating_sub(u64::from(chunk));
             (chunk > 0).then_some(chunk)
         })
     }
@@ -92,6 +94,7 @@ impl<const UNIT_NS: u64> Ticks<UNIT_NS> {
 /// Every `delay_ns`, `delay_us` and `delay_ms` call results in exactly one
 /// [`advance_ns`](Clock::advance_ns) call with the full duration.
 pub struct FakeDelay<'a, M: ?Sized> {
+    /// The model whose clock advances.
     model: &'a RefCell<M>,
 }
 
@@ -101,6 +104,7 @@ impl<'a, M: Clock + ?Sized> FakeDelay<'a, M> {
         Self { model }
     }
 
+    /// Advances the clock of the model by `ns` nanoseconds.
     fn advance_ns(&mut self, ns: u64) {
         self.model.borrow_mut().advance_ns(ns);
     }

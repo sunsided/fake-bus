@@ -30,6 +30,7 @@ pub trait SpiTarget {
 /// [`Operation::DelayNs`] does not advance any clock; use [`FakeDelay`](crate::FakeDelay)
 /// for time.
 pub struct FakeSpi<'a, M: ?Sized> {
+    /// The model that the device talks to.
     model: &'a RefCell<M>,
 }
 
@@ -39,7 +40,8 @@ impl<'a, M: SpiTarget + ?Sized> FakeSpi<'a, M> {
         Self { model }
     }
 
-    fn run(&mut self, operations: &mut [Operation<'_, u8>]) -> Result<(), ErrorKind> {
+    /// Runs the operations as one chip-select cycle.
+    fn run(&mut self, operations: &mut [Operation<'_, u8>]) {
         let mut model = self.model.borrow_mut();
         model.select();
 
@@ -61,7 +63,7 @@ impl<'a, M: SpiTarget + ?Sized> FakeSpi<'a, M> {
                 }
 
                 Operation::TransferInPlace(buffer) => {
-                    buffer.iter_mut().for_each(|b| *b = model.transfer(*b))
+                    buffer.iter_mut().for_each(|b| *b = model.transfer(*b));
                 }
 
                 Operation::DelayNs(_) => {}
@@ -69,7 +71,6 @@ impl<'a, M: SpiTarget + ?Sized> FakeSpi<'a, M> {
         }
 
         model.deselect();
-        Ok(())
     }
 }
 
@@ -96,16 +97,22 @@ impl<M: ?Sized> ErrorType for FakeSpi<'_, M> {
 
 impl<M: SpiTarget + ?Sized> embedded_hal::spi::SpiDevice for FakeSpi<'_, M> {
     fn transaction(&mut self, operations: &mut [Operation<'_, u8>]) -> Result<(), Self::Error> {
-        self.run(operations)
+        self.run(operations);
+        Ok(())
     }
 }
 
 impl<M: SpiTarget + ?Sized> embedded_hal_async::spi::SpiDevice for FakeSpi<'_, M> {
+    #[expect(
+        clippy::unused_async_trait_impl,
+        reason = "the trait method is async; the fake bus completes without waiting"
+    )]
     async fn transaction(
         &mut self,
         operations: &mut [Operation<'_, u8>],
     ) -> Result<(), Self::Error> {
-        self.run(operations)
+        self.run(operations);
+        Ok(())
     }
 }
 

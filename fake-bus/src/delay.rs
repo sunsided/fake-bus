@@ -69,8 +69,9 @@ impl<const UNIT_NS: u64> Ticks<UNIT_NS> {
     pub fn advance(&mut self, ns: u64) -> u64 {
         // Saturates instead of overflowing; u64 nanoseconds cover about 584 years.
         let total = self.pending_ns.saturating_add(ns);
-        self.pending_ns = total % UNIT_NS;
-        total / UNIT_NS
+        // A `UNIT_NS` of 0 yields no ticks and keeps the time pending.
+        self.pending_ns = total.checked_rem(UNIT_NS).unwrap_or(total);
+        total.checked_div(UNIT_NS).unwrap_or(0)
     }
 
     /// Like [`advance`](Self::advance), but returns the whole ticks as chunks of at most

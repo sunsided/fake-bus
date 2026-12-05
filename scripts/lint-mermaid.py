@@ -66,6 +66,10 @@ def diagrams(path):
 
         body.append(text)
 
+    # An unterminated fence at EOF still gets rendered, so a broken diagram is not skipped.
+    if start is not None:
+        yield start, "\n".join(body) + "\n"
+
 
 def puppeteer_args(workdir):
     """Return extra mmdc arguments that disable the Chromium sandbox when requested."""

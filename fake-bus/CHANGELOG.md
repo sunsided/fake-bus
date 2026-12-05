@@ -5,6 +5,8 @@ This project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.2.0](https://github.com/sunsided/fake-bus/compare/v0.1.0...v0.2.0) - 2026-12-05
+
 ### Fixed
 
 - `Ticks<0>::advance` returned no ticks and kept the time pending instead of panicking on a division by zero.

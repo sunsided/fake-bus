@@ -31,7 +31,9 @@ jobs:
           persist-credentials: false
       - run: sh scripts/check-branch.sh "$HEAD_REF" github
         env:
-          HEAD_REF: ${{ github.head_ref }}
+          # head_ref is empty on merge_group, where checkout sits on gh-readonly-queue/*;
+          # the queued PR's branch was already checked, so pass as a detached HEAD.
+          HEAD_REF: ${{ github.head_ref || 'HEAD' }}
 
   fmt:
     name: rustfmt

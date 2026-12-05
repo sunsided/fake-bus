@@ -21,11 +21,7 @@ embedded-hal-async.workspace = true
 [dev-dependencies]
 embedded-hal-bus.workspace = true
 embassy-futures.workspace = true
-
-[package.metadata.release]
-pre-release-replacements = [
-    { file = "CHANGELOG.md", search = "## \\[Unreleased\\]", replace = "## [Unreleased]\n\n## [{{version}}] - {{date}}\n\n[{{version}}]: https://github.com/sunsided/fake-bus/releases/tag/v{{version}}", exactly = 1 },
-]
+proptest.workspace = true
 
 [package.metadata.docs.rs]
 all-features = true

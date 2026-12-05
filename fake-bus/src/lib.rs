@@ -88,8 +88,6 @@
 //! microseconds or milliseconds a model ticks in, carrying the remainder over.
 
 #![no_std]
-#![forbid(unsafe_code)]
-#![deny(missing_docs)]
 #![cfg_attr(docsrs, feature(doc_cfg))]
 
 mod delay;
@@ -98,6 +96,11 @@ mod spi;
 
 #[cfg(test)]
 mod test_model;
+
+/// Doctests for the code examples in README.md (not part of the API).
+#[cfg(doctest)]
+#[doc = include_str!("../README.md")]
+mod readme_doctests {}
 
 /// The `embedded-hal` version the fakes implement, so models and their tests can import the
 /// traits without depending on it themselves.

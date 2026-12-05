@@ -146,6 +146,7 @@ impl<const N: usize> I2cTargets for [&RefCell<dyn I2cTarget + '_>; N] {
 /// sharing works as well.
 #[derive(Debug, Clone, Copy)]
 pub struct FakeI2c<T> {
+    /// The targets attached to the bus.
     targets: T,
 }
 
@@ -160,6 +161,7 @@ impl<T: I2cTargets> FakeI2c<T> {
         &self.targets
     }
 
+    /// Runs one transaction against the target at `address`, then ends it with a stop.
     fn run(&mut self, address: u8, operations: &mut [Operation<'_>]) -> Result<(), ErrorKind> {
         self.targets
             .with_target(address, |target| {
@@ -171,6 +173,7 @@ impl<T: I2cTargets> FakeI2c<T> {
     }
 }
 
+/// Runs the operations against one target; adjacent operations of one type share a start.
 fn transfer(target: &mut dyn I2cTarget, operations: &mut [Operation<'_>]) -> Result<(), ErrorKind> {
     // Adjacent operations of the same type form one transfer, without a repeated start.
     let mut previous_is_read = None;
@@ -211,6 +214,10 @@ impl<T: I2cTargets> embedded_hal::i2c::I2c<SevenBitAddress> for FakeI2c<T> {
 }
 
 impl<T: I2cTargets> embedded_hal_async::i2c::I2c<SevenBitAddress> for FakeI2c<T> {
+    #[expect(
+        clippy::unused_async_trait_impl,
+        reason = "the trait method is async; the fake bus completes without waiting"
+    )]
     async fn transaction(
         &mut self,
         address: u8,
@@ -325,10 +332,8 @@ mod tests {
     fn embedded_hal_bus_sharing() {
         let a = RefCell::new(Model::new(0x15));
         let b = RefCell::new(Model::new(0x1E));
-        let bus = RefCell::new(FakeI2c::new([
-            &a as &RefCell<dyn I2cTarget>,
-            &b as &RefCell<dyn I2cTarget>,
-        ]));
+        let (a_target, b_target): (&RefCell<dyn I2cTarget>, &RefCell<dyn I2cTarget>) = (&a, &b);
+        let bus = RefCell::new(FakeI2c::new([a_target, b_target]));
 
         let mut first = embedded_hal_bus::i2c::RefCellDevice::new(&bus);
         let mut second = embedded_hal_bus::i2c::RefCellDevice::new(&bus);

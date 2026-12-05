@@ -61,7 +61,7 @@ impl I2cTarget for Model {
     }
 
     fn start(&mut self, is_read: bool) -> bool {
-        self.starts += 1;
+        self.starts = self.starts.saturating_add(1);
         self.expect_pointer = !is_read;
         self.ack_start
     }
@@ -71,7 +71,7 @@ impl I2cTarget for Model {
             return false;
         }
 
-        self.ack_bytes -= 1;
+        self.ack_bytes = self.ack_bytes.saturating_sub(1);
 
         if self.expect_pointer {
             self.pointer = byte;
@@ -88,18 +88,18 @@ impl I2cTarget for Model {
     }
 
     fn stop(&mut self) {
-        self.stops += 1;
+        self.stops = self.stops.saturating_add(1);
     }
 }
 
 impl SpiTarget for Model {
     fn select(&mut self) {
-        self.selects += 1;
+        self.selects = self.selects.saturating_add(1);
         self.expect_pointer = true;
     }
 
     fn deselect(&mut self) {
-        self.deselects += 1;
+        self.deselects = self.deselects.saturating_add(1);
     }
 
     fn transfer(&mut self, mosi: u8) -> u8 {
@@ -119,7 +119,7 @@ impl SpiTarget for Model {
 
 impl Clock for Model {
     fn advance_ns(&mut self, ns: u64) {
-        self.time_ns += ns;
-        self.clock_calls += 1;
+        self.time_ns = self.time_ns.saturating_add(ns);
+        self.clock_calls = self.clock_calls.saturating_add(1);
     }
 }

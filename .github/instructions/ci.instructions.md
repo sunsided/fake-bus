@@ -6,7 +6,8 @@ summary: Keep task ci, ci.yml and the hooks in sync. Pin each action and use lea
 
 # CI, Taskfile and hooks stay in sync
 
-- The `ci` task in `Taskfile.dist.yaml` mirrors the jobs in `.github/workflows/ci.yml`. If
+- The `ci` task in `Taskfile.dist.yaml` mirrors the jobs in `.github/workflows/ci.yml`,
+  except `coverage` and `semver`, which run only in CI (see the comment above the task). If
   a change adds, removes or renames a CI job, or changes its flags, make the same change to
   `task ci` and to the task that it calls. Apply this rule in the other direction too. Flag
   each difference in review.
